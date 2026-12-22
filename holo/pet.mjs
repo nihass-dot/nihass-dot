@@ -1,6 +1,6 @@
 // The cat that lives in the Code Pet card. The card, its streak and its numbers still come from GitSkins.
-const TITLES = { nap: 'Napping', work: 'Committed to work', dead: 'Died working' };
-const BIG_WEEK = 25; // this many contributions in 7 days wears the cat out
+const TITLES = { nap: 'Napping', work: 'Committed to work', magic: 'Close to being a magician' };
+const BIG_WEEK = 25; // this many contributions in 7 days turns the cat into a magician
 
 export function readMood(data) {
   const last = Date.parse(`${data.start}T00:00:00Z`) + (data.levels.length - 1) * 864e5;
@@ -10,7 +10,7 @@ export function readMood(data) {
     return sum;
   };
   if (total(14) === 0) return 'nap'; // two quiet weeks, the same rule as before
-  return total(7) >= BIG_WEEK ? 'dead' : 'work';
+  return total(7) >= BIG_WEEK ? 'magic' : 'work';
 }
 
 const FUR = '#f8f8f5', SHADE = '#d3dbe4', PAW = '#ffffff', PINK = '#f7a3b8', NOSE = '#f0809c', EYE = '#cfe04a', LINE = '#2b2f38';
@@ -35,31 +35,4 @@ ${desk}<g transform="scale(.8 .72)">${laptop}</g><ellipse class="tapa" cx="-68" 
 <g class="rest"><path d="M-84 -9C-96 -62 -46 -98 18 -96C88 -94 126 -58 116 -9Z" fill="${FUR}"/><path d="M116 -9C120 -34 112 -58 94 -74C104 -44 86 -20 20 -9Z" fill="${SHADE}" opacity=".8"/></g>
 <path d="M112 -22C122 -4 70 -14 6 -14" fill="none" stroke="${FUR}" stroke-width="17" stroke-linecap="round"/><path d="M6 -23C50 -23 90 -24 108 -30" fill="none" stroke="${SHADE}" stroke-width="2.5" stroke-linecap="round"/>
 <g transform="translate(-60 -48) rotate(-6) scale(.86)">${head(`<path d="M-39 -5q12 11 24 0M15 -5q12 11 24 0" fill="none" stroke="${LINE}" stroke-width="4" stroke-linecap="round"/>`)}</g>
-<g font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-weight="800" fill="#bfe9f2"><text x="16" y="-112" font-size="20" class="zz">z</text><text x="36" y="-128" font-size="27" class="zz" style="animation-delay:-1s">z</text><text x="60" y="-146" font-size="35" class="zz" style="animation-delay:-2s">z</text></g>`,
-  dead: `<path d="M-52 2C-58 -62 -26 -96 14 -94C58 -92 80 -50 74 2Z" fill="#8cc3ec"/><path d="M62 -58C98 -72 108 -100 98 -126" fill="none" stroke="${FUR}" stroke-width="15" stroke-linecap="round"/>
-${desk}<g transform="translate(-126 0) scale(.72)">${laptop}</g><g transform="translate(-126 -60)" class="puff" fill="none" stroke="#cfe3ea" stroke-width="4" stroke-linecap="round"><path d="M-20 0q-8 -9 0 -18t0 -18"/><path d="M0 -3q-8 -9 0 -18t0 -18"/><path d="M20 0q-8 -9 0 -18t0 -18"/></g>
-<g transform="translate(8 -38) rotate(5) scale(.92)">${head(`<path d="M-36 -14l18 17M-18 -14l-18 17M18 -14l18 17M36 -14l-18 17" stroke="${LINE}" stroke-width="5" stroke-linecap="round"/>`, `<path d="M0 19v5M-12 25q12 7 24 0" fill="none" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round"/><path d="M1 28h12v11q0 7 -6 7t-6 -7z" fill="#f07f8c"/>`)}</g>
-<path d="M-62 -4H-84M80 -4H104" stroke="${FUR}" stroke-width="19" stroke-linecap="round"/><path d="M-84 -4h-5M104 -4h5" stroke="${PINK}" stroke-width="11" stroke-linecap="round" opacity=".55"/>
-<ellipse class="lift" cx="2" cy="-140" rx="30" ry="8" fill="none" stroke="#ffe48a" stroke-width="5"/><g transform="translate(140 -5)">${mug}</g>`
-};
-
-const STYLE = `.bob{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(3px)}}.tapa,.tapb{animation:tap .6s ease-in-out infinite}.tapb{animation-delay:-.3s}@keyframes tap{50%{transform:translateY(-5px)}}.wink{transform-box:fill-box;transform-origin:center;animation:wink 4.5s steps(1) infinite}@keyframes wink{96%{transform:scaleY(.1)}}.rest{transform-box:fill-box;transform-origin:bottom;animation:rest 4s ease-in-out infinite}@keyframes rest{50%{transform:scale(1.01,1.04)}}.zz{animation:zz 3s ease-in-out infinite}@keyframes zz{0%,100%{opacity:.25}50%{opacity:1}}.puff{animation:puff 3s ease-in-out infinite}@keyframes puff{0%,100%{opacity:.3}50%{opacity:.85}}.lift{animation:lift 3s ease-in-out infinite}@keyframes lift{50%{transform:translateY(-6px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
-
-// Takes the live GitSkins card and swaps only the creature. Everything else stays.
-export function swapPet(card, mood) {
-  const from = card.indexOf('<g transform="translate(440 188)">'), to = card.indexOf('<text x="42" y="54"');
-  const outer = /<rect width="880" height="480" rx="24"[^>]*\/>/, scene = /<rect x="20" y="20" width="840" height="330" fill="url\(#habitat\)"\/>/;
-  if (from < 0 || to < from || !outer.test(card) || !scene.test(card)) throw new Error('the GitSkins card has changed');
-  const cat = `<text x="440" y="82" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="24" font-weight="800" letter-spacing="-.01em" fill="#f1f5f9">${TITLES[mood]}</text><g transform="translate(440 284)">${SCENES[mood]}</g>`;
-  return (card.slice(0, from) + cat + card.slice(to))
-    .replace('height="480" viewBox="0 0 880 480"', 'height="450" viewBox="0 0 880 450"')
-    .replace(outer, '<rect width="880" height="450" rx="22" fill="url(#k)"/>') // the same frame as the other cards
-    .replace(scene, '')
-    .replace(/<ellipse cx="440" cy="390"[^>]*\/>/, '')
-    .replace(' to go vivid', '')
-    // Line the edges up with the other cards.
-    .replace('<text x="42" y="54"', '<text x="36" y="52"').replaceAll('<text x="24" y', '<text x="36" y').replace('<text x="64" y="396"', '<text x="76" y="396"')
-    .replace('<text x="522" y="374"', '<text x="512" y="374"').replace(/<rect x="(\d+)" y="384"/g, (_, x) => `<rect x="${x - 10}" y="384"`).replace('<text x="858"', '<text x="844"')
-    .replace(/(<svg[^>]*>)/, `$1<style>${STYLE}</style><defs><radialGradient id="k" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#14425a"/><stop offset=".6" stop-color="#0b2433"/><stop offset="1" stop-color="#061219"/></radialGradient></defs>`)
-    .replace(/aria-label="([^"]*)"/, `aria-label="$1, mood: ${TITLES[mood]}"`);
-}
+<g font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-weight="800" fill="#bfe9f2"><text x="16" y="-112" font-size="20" class="zz">z</text><text x="36" y="-128" font-size="27" class="zz"
