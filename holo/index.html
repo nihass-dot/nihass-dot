@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niharika's holo log</title>
+<meta name="claude:search" content="Interactive holographic mosaic of a year of GitHub contributions. Each tile is a day: silver for quiet days, colour for days with contributions. Move the pointer to shift the light, click to flip the tiles.">
+<style>
+:root{color-scheme:dark;--ink:#e9f4f3;--soft:#b3c7cf;--mint:#a7f3d0}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(circle at 30% 10%,#14425a,#0b2433 55%,#061219);background-color:#061219;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;align-content:center;padding:24px 0}
+main{width:min(1240px,100% - 32px);margin:auto}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0;color:var(--soft);max-width:62ch}
+#stage{position:relative;margin:28px 0 14px;touch-action:pan-y;cursor:pointer;border-radius:10px;outline-offset:8px}
+#stage:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--mint)}
+canvas{display:block;width:100%;height:100%}
+#months{position:relative;height:20px;font-size:13px;color:var(--soft)}#months span{position:absolute}
+.row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-top:18px}
+#day{font-size:20px;font-weight:650;color:var(--ink);min-height:30px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+button,.link{font:inherit;font-weight:650;min-height:44px;padding:9px 18px;border-radius:22px;border:1px solid var(--mint);background:none;color:var(--mint);cursor:pointer;text-decoration:none}
+button{background:var(--mint);color:#06221c}
+small{display:block;margin-top:26px;font-size:13px;color:var(--soft)}small a{color:inherit}
+</style></head><body><main>
+<h1 id="title"></h1>
+<p>Every tile is one day. Silver means quiet, colour means I contributed. Move over the tiles to shift the light, and click to send a wave of flips.</p>
+<div id="stage" tabindex="0" role="application" aria-label="Contribution mosaic. Use the arrow keys to move between days and Enter to flip the tiles."><canvas aria-hidden="true"></canvas></div>
+<div id="months" aria-hidden="true"></div>
+<div class="row"><p id="day" aria-live="polite">Pick a tile to see the day</p><div class="acts"><button id="flip" type="button">Flip them all</button><a class="link" href="https://github.com/nihass-dot">Back to GitHub</a></div></div>
+<small>Effect based on <a href="https://reactbits.dev">HoloMosaic by React Bits</a>.</small>
+</main>
+<script>
+{
+// Used if the newest numbers cannot be loaded.
+let data = {"total":92,"start":"2025-12-21","levels":"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004110000120000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000144","counts":{"2026-08-03":9,"2026-08-04":2,"2026-08-05":1,"2026-08-10":1,"2026-08-11":4,"2026-12-20":2,"2026-12-21":25,"2026-12-22":48}};
+const FRAGMENT = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uPixel;
+uniform float uTime;
+uniform float uClock;
+uniform float uTile;
+uniform float uUnit;
+uniform vec2 uGrid;
+uniform float uGap;
+uniform float uRound;
+uniform float uBevel;
+uniform float uScatter;
+uniform float uTilt;
+uniform float uSwirl;
+uniform float uRipple;
+uniform float uBands;
+uniform float uSoft;
+uniform float uIntensity;
+uniform float uSaturation;
+uniform vec3 uSpectrum;
+uniform float uGlitter;
+uniform float uSheen;
+uniform float uGrain;
+uniform vec3 uColor;
+uniform vec3 uMetal;
+uniform vec2 uLight;
+uniform vec4 uHover;
+uniform vec4 uWaves[6];
+uniform vec4 uIntro;
+uniform float uSeed;
+uniform float uFrame;
+uniform sampler2D uDays;
+out vec4 outColor;
+
+float h21(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+float h31(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+
+float vn3(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z
+  );
+}
+
+vec3 bump3y(vec3 x, vec3 yo) {
+  return clamp(1.0 - x * x - yo, 0.0, 1.0);
+}
+
+vec3 spectral(float w) {
+  float x = clamp((w - 400.0) / 300.0, 0.0, 1.0);
+  vec3 c1 = vec3(3.54585104, 2.93225262, 2.41593945);
+  vec3 x1 = vec3(0.69549072, 0.49228336, 0.27699880);
+  vec3 y1 = vec3(0.02312639, 0.15225084, 0.52607955);
+  vec3 c2 = vec3(3.90307140, 3.21182957, 3.96587128);
+  vec3 x2 = vec3(0.11748627, 0.86755042, 0.66077860);
+  vec3 y2 = vec3(0.84897130, 0.88445281, 0.73949448);
+  return bump3y(c1 * (x - x1), y1) + bump3y(c2 * (x - x2), y2);
+}
+
+vec3 band(float lam) {
+  float window = smoothstep(380.0, 425.0, lam) * (1.0 - smoothstep(680.0, 780.0, lam));
+  if (window <= 0.0) return vec3(0.0);
+  return spectral(mix(uSpectrum.x, uSpectrum.y, clamp((lam - 380.0) / 400.0, 0.0, 1.0))) * window;
+}
+
+float boxDist(vec2 p, float b, float r, out vec2 grad) {
+  vec2 q = abs(p) - b + r;
+  vec2 m = max(q, 0.0);
+  float outside = length(m);
+  vec2 sg = vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+  grad = outside > 0.0 ? sg * m / outside : sg * (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+  return outside + min(max(q.x, q.y), 0.0) - r;
+}
+
+vec4 shade(vec2 frag, float solid) {
+  vec2 c = frag - 0.5 * uRes;
+  vec2 s = c / uUnit;
+  vec2 g = c / uTile + 0.5 * uGrid;
+  vec2 id = floor(g);
+  if (id.x < 0.0 || id.y < 0.0 || id.x >= uGrid.x || id.y >= uGrid.y) return vec4(0.0);
+  // red = contribution strength, green = is there a day here, blue = is it picked
+  vec4 day = texelFetch(uDays, ivec2(id.x, uGrid.y - 1.0 - id.y), 0);
+  if (day.g < 0.5) return vec4(0.0);
+  vec2 f = g - id - 0.5;
+  vec2 cell = (id + 0.5 - 0.5 * uGrid) * uTile / uUnit;
+  vec2 seed = vec2(uSeed * 17.13, uSeed * 31.71);
+  float h1 = h21(id + seed);
+  float h2 = h21(id + seed + 19.7);
+  float h3 = h21(id + seed + 41.3);
+
+  float flip = 0.0;
+  float presence = 1.0;
+  if (uIntro.w > 0.0) {
+    float k = clamp((uIntro.z - length(cell - uIntro.xy) * 0.85 - h1 * 0.22) / 0.75, 0.0, 1.0);
+    float e = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
+    flip = (1.0 - e) * 1.5707963;
+    presence = e;
+  }
+  for (int i = 0; i < 6; i++) {
+    vec4 w = uWaves[i];
+    if (w.w <= 0.0) continue;
+    float k = clamp(((uClock - w.z) * 0.95 - length(cell - w.xy)) / 0.2, 0.0, 1.0);
+    flip += k * k * (3.0 - 2.0 * k) * 3.1415927;
+  }
+
+  float ca = cos(flip);
+  float sa = sin(flip);
+  float squash = max(abs(ca), 0.02);
+  float half_ = 0.5 - 0.5 * uGap;
+  vec2 grad;
+  float d = boxDist(vec2(f.x / squash, f.y), half_, uRound * half_, grad);
+  float aa = 1.2 / uTile;
+  float aaD = mix(aa, aa / squash, abs(grad.x));
+  float cover = mix((1.0 - smoothstep(-aaD, aaD, d)) * smoothstep(0.02, 0.08, abs(ca)), 1.0, solid);
+  float alpha = cover ;
+  if (alpha <= 0.002) return vec4(0.0);
+
+  float edge = smoothstep(-0.02 - 0.07 * uBevel, 0.0, d) * uBevel;
+  float inner = smoothstep(0.0, -0.09, d);
+  vec3 n = normalize(vec3((vec2(h2, h3) - 0.5) * (0.5 * uTilt) + grad * edge * 0.55, 1.0));
+  n = vec3(n.x * ca + n.z * sa, n.y, abs(n.z * ca - n.x * sa));
+  vec3 N = n;
+  vec2 hv = cell - uHover.xy;
+  float hw = exp(-dot(hv, hv) / (uHover.z * uHover.z)) * uHover.w;
+  N = normalize(N + vec3(-hv / uHover.z * hw * 1.3, 0.0));
+  float turn = abs(sin(flip));
+
+  float t = uTime;
+  float flow = vn3(vec3(s * (1.4 * uSwirl) + seed * 0.013, t * 0.05));
+  vec2 rc = vec2(0.15 + 0.22 * sin(t * 0.07), -0.05 + 0.16 * cos(t * 0.053));
+  float rip = sin(length(s - rc) * 26.0 - t * 1.2) * 0.5 + 0.5;
+  float phi = 6.2831853 * mix(flow, h1, uScatter) + uRipple * 0.9 * rip;
+  vec3 T = vec3(cos(phi), sin(phi), 0.0);
+  T = normalize(T - dot(T, N) * N);
+  vec3 V = normalize(vec3(-s, 1.1));
+  vec3 L = normalize(vec3(uLight, 1.0));
+  float D = 1450.0 * uBands;
+  vec3 sh = vec3(0.0);
+  for (int k = 0; k < 3; k++) {
+    float a = float(k) * 2.39996 + 0.7;
+    vec3 Lk = normalize(vec3(uLight + vec2(cos(a), sin(a)) * sqrt((float(k) + 0.5) / 3.0) * uSoft, 1.0));
+    float x = abs(dot(Lk + V, T)) * D;
+    sh += band(x) + 0.6 * band(x * 0.5);
+  }
+  sh *= presence * (0.62 + 0.38 * inner) / 3.0;
+  float lum = dot(sh, vec3(0.2126, 0.7152, 0.0722));
+  // Quiet days stay silver; contributions bring the colour in.
+  sh = mix(vec3(lum), sh, mix(uSaturation, 1.25, step(0.01, day.r)));
+  sh *= mix(0.55, 1.35, day.r);
+  float drift = fract(h1 + 0.05 * t + 0.25 * flow + 0.35 * (f.x + f.y));
+  vec3 own = 0.5 + 0.5 * cos(6.2831853 * (drift + vec3(0.0, 0.33, 0.67)));
+  sh += own * own * day.r * 0.62 * presence;
+  sh = mix(sh, vec3(lum * 1.15 + 0.08 * presence), uSpectrum.z * 0.6);
+
+  vec3 H = normalize(L + V);
+  float ndh = max(dot(N, H), 0.0);
+  float wide = pow(ndh, 34.0);
+  float tight = pow(ndh, 700.0);
+  vec2 spot = uLight * 1.1;
+  float pool = pow(max(1.0 - length(s - spot) * 2.1, 0.0), 2.5) * uSheen;
+
+  float spark = 0.0;
+  vec3 sparkColor = vec3(1.0);
+  if (uGlitter > 0.0) {
+    vec2 gq = frag / (uPixel * 6.0);
+    vec2 gid = floor(gq) + seed;
+    float gh = h21(gid + 3.7);
+    if (gh < 0.05 + 0.25 * uGlitter) {
+      vec2 off = vec2(h21(gid + 1.3), h21(gid + 5.9)) - 0.5;
+      float r = length(fract(gq) - 0.5 - off * 0.45);
+      vec3 gn = normalize(vec3((vec2(h21(gid + 9.1), h21(gid + 2.2)) - 0.5) * 0.7 + N.xy, 1.0));
+      float twinkle = 0.55 + 0.45 * sin(t * (2.0 + 5.0 * gh) + gh * 70.0);
+      spark = smoothstep(0.991, 0.9995, dot(gn, H)) * (1.0 - smoothstep(0.07, 0.24, r)) * twinkle * presence * uGlitter;
+      sparkColor = spectral(420.0 + 260.0 * h21(gid + 7.7));
+    }
+  }
+
+  float grainNoise = h31(vec3(floor(frag / uPixel), uFrame)) - 0.5;
+  vec3 col;
+  vec3 base = uColor + vec3(0.018, 0.018, 0.024);
+    col = base + uMetal * (0.025 + 0.07 * wide + 1.1 * tight + 0.2 * pool + 0.55 * turn * turn) * (0.75 + 0.25 * inner);
+    col += sh * (1.65 * uIntensity);
+    col += mix(sparkColor, vec3(1.0), 0.45) * spark * 2.4;
+    col = col * (1.0 + col / 5.0) / (1.0 + col * 0.55);
+    col += grainNoise * uGrain * 0.24;
+  col = clamp(col, 0.0, 1.0);
+  col = mix(col, vec3(1.0), day.b * smoothstep(-0.10, -0.03, d) * 0.95);
+  return vec4(col * alpha, alpha);
+}
+
+void main() { outColor = shade(gl_FragCoord.xy, 0.0); }`;
+const VERTEX = `#version 300 es
+void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+const EYE = 1.15, INTRO = 2.4, ROWS = 7;
+const stage = document.getElementById('stage'), canvas = stage.querySelector('canvas');
+const months = document.getElementById('months'), dayText = document.getElementById('day');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
+let cols = 53, skip = 0, offset = 0, tile = 20, width = 1, ratio = 1, picked = -1, uniforms = {}, texture, raf = 0, last = 0;
+const state = { time: 17, clock: 0, frame: 0, intro: still ? INTRO : 0, waves: [], over: null,
+  light: { x: 0, y: 0, vx: 0, vy: 0 }, hover: { x: 0, y: 0, vx: 0, vy: 0, on: 0 } };
+
+const dateOf = i => new Date(Date.parse(data.start + 'T00:00:00Z') + i * 864e5);
+const cellOf = i => ({ col: Math.floor((i + offset) / 7) - skip, row: (i + offset) % 7 });
+const indexOf = (col, row) => { const i = (col + skip) * 7 + row - offset; return col >= 0 && col < cols && row >= 0 && row < 7 && i >= 0 && i < data.levels.length ? i : -1; };
+
+function makeProgram() {
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source); gl.compileShader(shader); gl.attachShader(program, shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(shader));
+  }
+  gl.linkProgram(program); gl.useProgram(program);
+  gl.bindVertexArray(gl.createVertexArray());
+  uniforms = {};
+  for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+    const name = gl.getActiveUniform(program, i).name;
+    uniforms[name.replace('[0]', '')] = gl.getUniformLocation(program, name);
+  }
+  texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
+}
+
+function paintDays() {
+  if (!gl) return;
+  const pixels = new Uint8Array(cols * ROWS * 4);
+  for (let i = 0; i < data.levels.length; i++) {
+    const { col, row } = cellOf(i);
+    if (col < 0) continue;
+    pixels.set([[0, 120, 165, 210, 255][data.levels[i]], 255, i === picked ? 255 : 0, 255], (row * cols + col) * 4);
+  }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+}
+
+function layout() {
+  width = stage.clientWidth;
+  offset = dateOf(0).getUTCDay();
+  const all = Math.ceil((offset + data.levels.length) / 7);
+  cols = width < 700 ? Math.min(all, 26) : all; // small screens show the last half year
+  skip = all - cols;
+  tile = width / cols;
+  stage.style.height = tile * ROWS + 'px';
+  ratio = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(width * ratio); canvas.height = Math.round(tile * ROWS * ratio);
+  document.getElementById('title').textContent = `${data.total} contributions in the last year`;
+  months.textContent = '';
+  let previous = -1;
+  for (let col = 0; col < cols - 1; col++) {
+    const i = indexOf(col, 0); if (i < 0) continue;
+    const date = dateOf(i);
+    if (date.getUTCMonth() === previous) continue;
+    const first = previous === -1; previous = date.getUTCMonth();
+    if (first && date.getUTCDate() > 7) continue;
+    const label = document.createElement('span');
+    label.textContent = date.toLocaleString('en', { month: 'short', timeZone: 'UTC' });
+    label.style.left = col * tile + 'px'; months.append(label);
+  }
+  paintDays(); wake();
+}
+
+const unit = () => width * 0.45; // one shader unit, in CSS pixels
+const toSurface = (x, y) => ({ x: (x - width / 2) / unit(), y: (tile * ROWS / 2 - y) / unit() });
+
+function pick(i) {
+  if (i === picked) return;
+  picked = i; paintDays(); wake();
+  if (i < 0) return;
+  const date = dateOf(i), count = data.counts[date.toISOString().slice(0, 10)] || 0;
+  const name = date.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  dayText.textContent = `${name}: ${count ? count + (count === 1 ? ' contribution' : ' contributions') : 'a quiet day'}`;
+}
+function wave(x, y) {
+  if (still) return;
+  state.waves.push({ ...toSurface(x, y), start: state.clock });
+  if (state.waves.length > 6) state.waves.shift();
+  wake();
+}
+function spring(body, goal, stiffness, damping, dt) {
+  body.vx += (stiffness * (goal.x - body.x) - damping * body.vx) * dt; body.x += body.vx * dt;
+  body.vy += (stiffness * (goal.y - body.y) - damping * body.vy) * dt; body.y += body.vy * dt;
+}
+
+function frame(now) {
+  raf = 0;
+  if (document.hidden || gl.isContextLost()) return;
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+  if (!still) {
+    state.frame++; state.clock += dt; state.intro += dt; state.time += dt * 0.6;
+    state.waves = state.waves.filter(w => state.clock - w.start < 5);
+  }
+  const home = { x: 0.95 * Math.cos(state.time * 0.29 + 0.4), y: 0.16 * Math.sin(state.time * 0.41 + 1.1) };
+  const goal = state.over || home;
+  spring(state.light, goal, 38, 11, dt);
+  if (state.over) spring(state.hover, state.over, 90, 18, dt);
+  state.hover.on += ((state.over ? 1 : 0) - state.hover.on) * (1 - Math.exp(-dt / 0.3));
+  const f = (name, ...v) => uniforms[name] && gl['uniform' + v.length + 'f'](uniforms[name], ...v);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  f('uRes', canvas.width, canvas.height); f('uPixel', ratio); f('uTime', state.time); f('uClock', state.clock);
+  f('uTile', canvas.width / cols); f('uUnit', unit() * ratio); f('uGrid', cols, ROWS);
+  f('uGap', 0.1); f('uRound', 0.3); f('uBevel', 0.35); f('uScatter', 0.45); f('uTilt', 0.4); f('uSwirl', 1); f('uRipple', 0.6);
+  f('uBands', 1.3); f('uSoft', 0.12); f('uIntensity', 1.15); f('uSaturation', 0.06); f('uSpectrum', 400, 700, 0);
+  f('uGlitter', 0.85); f('uSheen', 0.8); f('uGrain', 0.06); f('uColor', 0.07, 0.16, 0.21); f('uMetal', 0.88, 0.94, 0.96);
+  f('uLight', state.light.x / EYE, state.light.y / EYE); f('uHover', state.hover.x, state.hover.y, 0.16, 0.8 * state.hover.on);
+  f('uIntro', 0, 0, state.intro, state.intro < INTRO ? 1 : 0); f('uSeed', 0); f('uFrame', state.frame % 613);
+  const waves = new Float32Array(24);
+  state.waves.forEach((w, i) => waves.set([w.x, w.y, w.start, 1], i * 4));
+  gl.uniform4fv(uniforms.uWaves, waves);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const settling = Math.hypot(goal.x - state.light.x, goal.y - state.light.y) + Math.abs((state.over ? 1 : 0) - state.hover.on) > 0.004;
+  if (!still || settling) raf = requestAnimationFrame(frame);
+}
+function wake() { if (gl && !raf) { last = 0; raf = requestAnimationFrame(frame); } }
+
+const spot = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+stage.addEventListener('pointermove', e => {
+  const p = spot(e), at = toSurface(p.x, p.y);
+  if (!state.over && state.hover.on < 0.02) Object.assign(state.hover, at, { vx: 0, vy: 0 });
+  state.over = at; pick(indexOf(Math.floor(p.x / tile), Math.floor(p.y / tile))); wake();
+});
+stage.addEventListener('pointerleave', () => { state.over = null; wake(); });
+stage.addEventListener('click', e => { const p = spot(e); pick(indexOf(Math.floor(p.x / tile), Math.floor(p.y / tile))); wave(p.x, p.y); });
+stage.addEventListener('keydown', e => {
+  const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[e.key];
+  const now = picked < 0 ? data.levels.length - 1 : picked;
+  if (step) {
+    const next = picked < 0 ? now : now + step;
+    if (next >= 0 && next < data.levels.length && cellOf(next).col >= 0) pick(next);
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    const { col, row } = cellOf(now); wave((col + 0.5) * tile, (row + 0.5) * tile);
+  } else return;
+  e.preventDefault();
+});
+document.getElementById('flip').addEventListener('click', () => wave(width / 2, tile * ROWS / 2));
+document.addEventListener('visibilitychange', wake);
+canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+canvas.addEventListener('webglcontextrestored', () => { makeProgram(); layout(); });
+if (gl) makeProgram(); else dayText.textContent = 'This browser cannot draw the tiles (WebGL is off).';
+const watcher = new ResizeObserver(() => { if (stage.clientWidth !== width) layout(); });
+layout(); watcher.observe(stage);
+// The daily update writes this file. Reading it directly keeps the page fresh.
+fetch('https://raw.githubusercontent.com/nihass-dot/nihass-dot/main/holo/data.json')
+  .then(r => r.ok ? r.json() : null).then(d => { if (d && d.levels) { data = d; picked = -1; layout(); } }).catch(() => {});
+}
+</script></body></html>
