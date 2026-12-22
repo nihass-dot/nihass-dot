@@ -1,5 +1,5 @@
 // The cat that lives in the Code Pet card. The card, its streak and its numbers still come from GitSkins.
-const TITLES = { nap: 'Napping', work: 'Committed to work', magic: 'Close to being a magician' };
+const TITLES = { nap: 'napping', work: 'committed to work', magic: 'close to being a magician' };
 const BIG_WEEK = 25; // this many contributions in 7 days turns the cat into a magician
 
 export function readMood(data) {
@@ -50,14 +50,16 @@ const STYLE = `.bob{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{tra
 export function swapPet(card, mood) {
   const from = card.indexOf('<g transform="translate(440 188)">'), to = card.indexOf('<text x="42" y="54"');
   const outer = /<rect width="880" height="480" rx="24"[^>]*\/>/, scene = /<rect x="20" y="20" width="840" height="330" fill="url\(#habitat\)"\/>/;
-  if (from < 0 || to < from || !outer.test(card) || !scene.test(card)) throw new Error('the GitSkins card has changed');
-  const cat = `<text x="440" y="82" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',sans-serif" font-size="24" font-weight="800" letter-spacing="-.01em" fill="#f1f5f9">${TITLES[mood]}</text><g transform="translate(440 284)">${SCENES[mood]}</g>`;
+  if (from < 0 || to < from || !outer.test(card) || !scene.test(card) || !/contributions this year · /.test(card)) throw new Error('the GitSkins card has changed');
+  const cat = `<g transform="translate(440 286) scale(1.16)">${SCENES[mood]}</g>`;
   return (card.slice(0, from) + cat + card.slice(to))
     .replace('height="480" viewBox="0 0 880 480"', 'height="450" viewBox="0 0 880 450"')
     .replace(outer, '<rect width="880" height="450" rx="22" fill="url(#k)"/>') // the same frame as the other cards
     .replace(scene, '')
     .replace(/<ellipse cx="440" cy="390"[^>]*\/>/, '')
     .replace(' to go vivid', '')
+    // The mood goes where GitSkins writes the growth stage, such as "hatchling".
+    .replace(/(contributions this year · )[^<]*/, `$1${TITLES[mood]}`)
     // Line the edges up with the other cards.
     .replace('<text x="42" y="54"', '<text x="36" y="52"').replaceAll('<text x="24" y', '<text x="36" y').replace('<text x="64" y="396"', '<text x="76" y="396"')
     .replace('<text x="522" y="374"', '<text x="512" y="374"').replace(/<rect x="(\d+)" y="384"/g, (_, x) => `<rect x="${x - 10}" y="384"`).replace('<text x="858"', '<text x="844"')
