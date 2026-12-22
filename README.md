@@ -1,6 +1,6 @@
 <a href="https://www.gitskins.com/github-profile-readme-generator?utm_source=github_readme&amp;utm_medium=readme&amp;utm_campaign=header_image&amp;utm_content=nihass-dot"><img src="./holo/pet.svg" width="100%" alt="My code pet, a white cat. Its mood follows my contributions." /></a>
 
-<sub>My cat lives on my real contributions. It gets to work when I commit, collapses after a big week, and naps when I go quiet for two weeks. Each week in a row fills its streak meter.</sub>
+<sub>My cat lives on my real contributions. It gets to work when I commit, does magic after a big week, and naps when I go quiet for two weeks. Each week in a row fills its streak meter.</sub>
 
 <img src="./holo/owner.svg" width="100%" alt="About Niharika: backend developer, interested in useful AI and ML applications" />
 
